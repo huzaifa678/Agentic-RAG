@@ -23,7 +23,10 @@ def upload_document(file: UploadFile = File(...)):
     try:
         success = add_documents_to_vectorstore(file_path)
         if not success:
-            raise Exception("Vectorstore indexing returned False or None")
+            raise HTTPException(
+                status_code=400,
+                detail="Unsupported file format. Please use .txt, .pdf, or .docx files."
+            )
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error indexing document: {str(e)}")
 

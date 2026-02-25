@@ -28,7 +28,7 @@ class ChatResponse(BaseModel):
     answer: str
     
 @router.post("/", response_model=ChatResponse)
-def chat(req: ChatRequest):
+async def chat(req: ChatRequest):
     try:
     
         session_id = get_or_create_session_id(req.session_id)
@@ -36,16 +36,14 @@ def chat(req: ChatRequest):
         history = get_chat_history(session_id)
         messages = convert_history_to_messages(history)
     
-        standalone_q = contextualize_chain.invoke({
+        standalone_q: str = await contextualize_chain.ainvoke({
             "history": messages,
             "input": req.message
         })
     
         messages = append_message(messages, HumanMessage(content=standalone_q))
-    
-        final_state: AgentState = agent.invoke({
-            "messages": messages
-        })
+        
+        final_state: AgentState = await agent.ainvoke({"messages": messages})
     
         last_message = next((m for m in reversed(final_state["messages"]) if isinstance(m, AIMessage)), None)
         answer = last_message.content if last_message else "I'm sorry, I couldn't generate a response."
